@@ -272,3 +272,7 @@ Tryk på **🛟 Hjælp** øverst i panelet for at skrive, hvad der er galt, og v
 ## License
 
 MIT
+
+---
+
+☕ If it makes your home better, you can [buy me a coffee on Ko-fi](https://ko-fi.com/clahen86). Thank you!
