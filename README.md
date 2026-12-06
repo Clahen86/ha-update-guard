@@ -1,5 +1,7 @@
 # Update Guard
 
+<a href="https://ko-fi.com/clahen86"><img src="https://storage.ko-fi.com/cdn/kofi3.png?v=6" height="44" alt="Buy me a coffee at ko-fi.com"></a>
+
 **Know what an update will break – before you install it. And what broke – right after.**
 
 ![Update Guard](docs/hero.png)
@@ -273,6 +275,3 @@ Tryk på **🛟 Hjælp** øverst i panelet for at skrive, hvad der er galt, og v
 
 MIT
 
----
-
-☕ If it makes your home better, you can [buy me a coffee on Ko-fi](https://ko-fi.com/clahen86). Thank you!
