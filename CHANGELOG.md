@@ -1,6 +1,8 @@
 # Changelog – Update Guard
 
-☕ Like it? [Buy me a coffee on Ko-fi](https://ko-fi.com/clahen86) – thank you!
+[![Buy me a coffee at ko-fi.com](https://storage.ko-fi.com/cdn/kofi3.png?v=6)](https://ko-fi.com/clahen86)
+
+Like it? A coffee helps me keep making it – thank you! ☕
 
 Newest first. Each version lists what changed since the one before.
 
