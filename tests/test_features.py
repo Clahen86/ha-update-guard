@@ -270,3 +270,37 @@ async def test_settings_from_the_panel(hass: HomeAssistant, aioclient_mock, hass
     assert entry.runtime_data.installer.busy() == []
     await client.send_json_auto_id({"type": "update_guard/save_settings", "ai_task": None})
     assert (await client.receive_json())["success"]
+
+
+async def test_firmware_named_by_device_and_notes_from_its_release(hass: HomeAssistant, aioclient_mock) -> None:
+    """#188: firmware titled "Add-on Firmware" is shown by its device's name, and a release_url to a GitHub release
+    (tag "Version-3.3.1") is read for notes when the entity has none of its own."""
+    _mock_github(aioclient_mock)
+    aioclient_mock.get(
+        f"{API}/repos/arjenhiemstra/ithowifi/releases",
+        json=[{"tag_name": "Version-3.3.1", "published_at": "2026-12-01T10:00:00Z",
+               "body": "## Changes\n- Fixed the fan speed after a restart"},
+              {"tag_name": "Version-3.3.0", "published_at": "2026-11-01T10:00:00Z", "body": "- Older"}],
+    )
+    aioclient_mock.get(f"{API}/search/issues", json={"total_count": 0, "items": []})
+    entry = MockConfigEntry(domain="itho_fake", data={})
+    entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("itho_fake", "1")}, name="Itho afzuiging (CVE-Silent)")
+    er.async_get(hass).async_get_or_create("update", "itho_fake", "fw", suggested_object_id="itho_firmware",
+                                           device_id=device.id, config_entry=entry)
+    hass.states.async_set("update.itho_firmware", "on", {
+        "installed_version": "3.3.0", "latest_version": "3.3.1", "title": "Add-on Firmware",
+        "release_url": "https://github.com/arjenhiemstra/ithowifi/releases/tag/Version-3.3.1", "supported_features": 0})
+    await _setup(hass)
+    update = hass.states.get("sensor.update_guard_assessment").attributes["updates"][0]
+    assert update["name"] == "Itho afzuiging (CVE-Silent)"
+    assert not update["notes_missing"]
+
+
+def test_version_from_a_named_tag() -> None:
+    from custom_components.update_guard.github import version
+
+    assert str(version("Version-3.3.1")) == "3.3.1"
+    assert str(version("v2.1.0")) == "2.1.0"
+    assert version("nightly") is None

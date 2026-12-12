@@ -227,6 +227,9 @@ class UpdateGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             every, skipped = await self.github.skipped_notes(*repo, attrs["installed_version"], latest)
             if len(skipped) > 1:
                 text = every
+        if not notes.has_content(text) and repo and (tag := _tag(attrs.get("release_url"))):
+            # The entity only links to a GitHub release (a device's firmware, #188): read the notes there.
+            text = await self.github.notes(*repo, tag) or text
         findings = notes.scan_changelog(text or "")
         if repo and (tag := _tag(attrs.get("release_url"))):
             findings.extend(self._report_findings(await self.github.reports(*repo, tag), tag))
@@ -246,6 +249,9 @@ class UpdateGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         for finding in findings:
             notes.judge(finding)
         name = attrs.get("title") or attrs.get("friendly_name") or state.entity_id
+        if kind == KIND_OTHER and (device := self._device_name(entry)):
+            # Firmware: the device's name says which one it is - a title like "Add-on Firmware" doesn't (#188).
+            name = device
         news_terms = {k for k in terms if "." not in k} | self._device_models(entry)
         return _result(
             kind,
@@ -359,6 +365,12 @@ class UpdateGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return None
         device = dr.async_get(self.hass).async_get(entry.device_id)
         return (device.model or "").lower() or None if device else None
+
+    def _device_name(self, entry: er.RegistryEntry | None) -> str | None:
+        if entry is None or not entry.device_id:
+            return None
+        device = dr.async_get(self.hass).async_get(entry.device_id)
+        return (device.name_by_user or device.name) if device else None
 
     def _device_models(self, entry: er.RegistryEntry | None) -> set[str]:
         """Models of your devices from the integration (or the device) being updated."""

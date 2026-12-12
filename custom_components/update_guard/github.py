@@ -27,8 +27,12 @@ GITHUB_URL = re.compile(r"github\.com/([^/\s]+)/([^/\s#?]+?)(?:\.git)?(?:/|$)")
 
 
 def version(text: str | None) -> AwesomeVersion | None:
+    # Tags like "Version-3.3.1" or "release_2.1" (#188): the number from where it starts.
+    text = str(text or "").strip()
+    if (m := re.search(r"\d+(?:\.\d+)+\S*", text)) and not re.match(r"[vV]?\d", text):
+        text = m[0]
     try:
-        v = AwesomeVersion(str(text or "").strip().lstrip("vV"))
+        v = AwesomeVersion(text.lstrip("vV"))
         return v if v.valid else None
     except AwesomeVersionException:
         return None
@@ -95,6 +99,14 @@ class GitHub:
             tags.append(release["tag_name"])
             parts.append(f"## {release['tag_name']}\n{release.get('body') or ''}")
         return "\n\n".join(parts), tags
+
+    async def notes(self, owner: str, repo: str, tag: str) -> str:
+        """The release notes of one tag - for a device whose update entity only links to them (#188)."""
+        for release in await self.releases(owner, repo):
+            if release.get("tag_name") == tag:
+                return release.get("body") or ""
+        data = await self._get(f"/repos/{owner}/{repo}/releases/tags/{tag}")
+        return (data or {}).get("body") or "" if isinstance(data, dict) else ""
 
     async def published(self, owner: str, repo: str, tag: str) -> datetime | None:
         for release in await self.releases(owner, repo):
