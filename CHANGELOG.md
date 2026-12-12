@@ -6,6 +6,11 @@ Like it? A coffee helps me keep making it – thank you! ☕
 
 Newest first. Each version lists what changed since the one before.
 
+## 0.11.3 – 2026-12-12
+
+- Firmware updates are shown with the device's name (like "Itho afzuiging (CVE-Silent)") instead of the update's own title (like "Add-on Firmware")
+- When an update has no release notes of its own but links to a GitHub release, the notes are read there – also for tags like "Version-3.3.1". It said "no release notes to read" before
+
 ## 0.11.2 – 2026-11-22
 
 - No more warning in Home Assistant's log at start-up (the version was read from disk in the event loop)
