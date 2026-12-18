@@ -6,6 +6,9 @@ Like it? A coffee helps me keep making it – thank you! ☕
 
 Newest first. Each version lists what changed since the one before.
 
+## 0.11.5 – 2026-12-18
+- A Home Assistant update you skipped is no longer fetched from GitHub and checked anyway (#2)
+
 ## 0.11.4 – 2026-12-18
 - Bugfix
 

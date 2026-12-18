@@ -304,3 +304,21 @@ def test_version_from_a_named_tag() -> None:
     assert str(version("Version-3.3.1")) == "3.3.1"
     assert str(version("v2.1.0")) == "2.1.0"
     assert version("nightly") is None
+
+
+async def test_skipped_core_update_is_not_checked_from_github_issue_2(hass: HomeAssistant, aioclient_mock, monkeypatch) -> None:
+    """#2: the core update skipped in Home Assistant (off, skipped_version) - not fetched from GitHub and checked anyway."""
+    import custom_components.update_guard.coordinator as co
+
+    monkeypatch.setattr(co, "HA_VERSION", "2026.9.0")  # (GitHub's latest in the mock: 2026.10.4 - a month ahead)
+    _mock_github(aioclient_mock)
+    await _store_update(hass)
+    registry = er.async_get(hass)
+    registry.async_get_or_create(
+        "update", "hassio", "home_assistant_core_version_latest", suggested_object_id="home_assistant_core_update"
+    )
+    hass.states.async_set("update.home_assistant_core_update", "off",
+                          {"installed_version": "2026.11.3", "latest_version": "2026.12.0", "skipped_version": "2026.12.0"})
+    await _setup(hass, {})
+    ups = hass.states.get("sensor.update_guard_assessment").attributes["updates"]
+    assert not any(u["kind"] == "core" for u in ups)

@@ -118,13 +118,15 @@ class UpdateGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         core_seen = False
 
         for state in self.hass.states.async_all(UPDATE_DOMAIN):
-            if state.state != STATE_ON:
-                continue
             entry = registry.async_get(state.entity_id)
             platform = entry.platform if entry else None
             attrs = state.attributes
-            if platform == "hassio" and entry.unique_id.startswith("home_assistant_core_"):
-                core_seen = True
+            is_core = platform == "hassio" and entry.unique_id.startswith("home_assistant_core_")
+            # The core's update entity is there even when its update was skipped (off): no GitHub look-up then (#2)
+            core_seen = core_seen or is_core
+            if state.state != STATE_ON:
+                continue
+            if is_core:
                 updates.append(
                     await self._core(
                         attrs.get("installed_version") or HA_VERSION, attrs.get("latest_version"), state.entity_id
