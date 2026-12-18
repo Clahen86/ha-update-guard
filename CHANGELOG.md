@@ -6,6 +6,9 @@ Like it? A coffee helps me keep making it – thank you! ☕
 
 Newest first. Each version lists what changed since the one before.
 
+## 0.11.4 – 2026-12-18
+- Bugfix
+
 ## 0.11.3 – 2026-12-12
 
 - Firmware updates are shown with the device's name (like "Itho afzuiging (CVE-Silent)") instead of the update's own title (like "Add-on Firmware")

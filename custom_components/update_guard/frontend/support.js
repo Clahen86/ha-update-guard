@@ -30,6 +30,31 @@ const T = {
   nb: { help: "Hjelp", title: "Få hjelp", sub: "Skriv hva som er galt, og legg gjerne ved bilder. Utvikleren får også en kort diagnose.", ph: "Hva er galt? (valgfritt)", attach: "Legg ved bilder", max3: "Maks 3 bilder", whatq: "Hva blir sendt?", what: ["Meldingen og bildene dine", "Versjon, Home Assistant-versjon, land og språk", "Valgene dine (bare tall og av/på)", "Antall og feil i appen"], no: "Ingen navn på enheter, rom eller personer, ingen adresser eller passord. Bare utvikleren ser det.", send: "Send", sending: "Sender …", sent: "Sendt ✓ – nummeret ditt er {id}. Du får beskjed i Home Assistant når utvikleren svarer.", fail: "Kunne ikke sende nå. Prøv igjen om litt.", newOne: "Skriv en ny", answer: "Svar fra utvikleren", note: "Melding fra utvikleren om en feil", dev: "Utvikleren", you: "Du", wait: "Venter på svar – du får beskjed i Home Assistant.", back: "Svar …", sendBack: "Send svar", sentBack: "Sendt ✓", close: "Lukk", share: "Send feil anonymt", shareH: "Feil i appen sendes uten navn så de kan rettes – og utvikleren kan skrive til deg om dem.", full: "Del oppsettet mitt", fullH: "Sender også de fulle navnene på enhetene og entitetene appen bruker, så profiler og feil kan rettes. Ellers sendes navnene uten enhetsnavnet ditt.", shareH2: "Feil i appen og hvordan den er satt opp (merker og hva entitetene brukes til) sendes uten navnene dine så det kan rettes – og utvikleren kan skrive til deg om det." },
 };
 
+// "Free - Support": one quiet line with a small Ko-fi pill, the same in each of Clahen86's apps (keep the copies alike).
+// <clahen86-kofi name="Update Guard" lang="da"> - never a pop-up or a notification.
+const KOFI = { da: ["{n} er gratis", "Støt"], en: ["{n} is free", "Support"], de: ["{n} ist kostenlos", "Unterstützen"],
+  fr: ["{n} est gratuit", "Soutenir"], nl: ["{n} is gratis", "Steun"], sv: ["{n} är gratis", "Stöd"], nb: ["{n} er gratis", "Støtt"],
+  pl: ["{n} jest darmowy", "Wesprzyj"], it: ["{n} è gratuito", "Sostieni"] };
+if (!customElements.get("clahen86-kofi")) {
+  customElements.define("clahen86-kofi", class extends HTMLElement {
+    static get observedAttributes() { return ["name", "lang"]; }
+    connectedCallback() { this.render(); }
+    attributeChangedCallback() { this.render(); }
+    render() {
+      const l = String(this.getAttribute("lang") || document.documentElement.lang || navigator.language || "en").slice(0, 2).toLowerCase();
+      const [t, b] = KOFI[l] || KOFI.en, n = this.getAttribute("name") || "";
+      const e = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+      if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+      this.shadowRoot.innerHTML = `<style>
+        :host{display:flex;justify-content:center;align-items:center;gap:10px;margin:14px 0 4px;font-size:12.5px;color:var(--secondary-text-color,var(--muted,#888))}
+        a{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--divider-color,var(--line2,rgba(127,127,127,.35)));
+          color:var(--primary-text-color,var(--text,inherit));text-decoration:none;font-weight:600;transition:border-color .2s,transform .2s}
+        a:hover{border-color:var(--primary-color,var(--accent,#03a9f4));transform:translateY(-1px)}svg{color:#ff6b8a}</style>
+        <span>${e(n ? t.replace("{n}", n) : t.replace("{n} ", ""))}</span><a href="https://ko-fi.com/clahen86" target="_blank" rel="noopener"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2 0 3.3 1 4.1 2.3h3C14.3 6 15.6 5 17.6 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg>${e(b)}</a>`;
+    }
+  });
+}
+
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 function shrink(file) {  // at most 1600 px as JPEG - a phone photo becomes ~300 kB
@@ -50,6 +75,9 @@ export function supportText(hass, key) {
   const l = (hass?.language || "en").split("-")[0];
   return (T[l] || T.en)[key];
 }
+
+const APP_NAMES = { update_guard: "Update Guard", replace_device: "Replace Device", appliance_watch: "Appliance Watch",
+  database_doctor: "Database Doctor", hus_chat: "Hus-chat", glow_pilot: "Glow Pilot", madplan: "Madplan" };
 
 export function defineSupport(domain) {
   const name = `ha-support-${domain.replaceAll("_", "-")}`;
@@ -140,7 +168,8 @@ export function defineSupport(domain) {
       </style>${notes}${reps}
       <div class="card"><h2>🛟 ${t.title}</h2>${form}</div>
       <div class="card"><div class="row"><div><b>${t.share}</b><small>${s.has_setup ? t.shareH2 : t.shareH}</small></div><button class="sw ${share ? "on" : ""}" data-a="share" role="switch" aria-checked="${share}" aria-label="${esc(t.share)}"></button></div>
-        ${s.has_setup && share ? `<div class="row" style="margin-top:14px"><div><b>${t.full}</b><small>${t.fullH}</small></div><button class="sw ${s.full ? "on" : ""}" data-a="full" role="switch" aria-checked="${!!s.full}" aria-label="${esc(t.full)}"></button></div>` : ""}</div>`;
+        ${s.has_setup && share ? `<div class="row" style="margin-top:14px"><div><b>${t.full}</b><small>${t.fullH}</small></div><button class="sw ${s.full ? "on" : ""}" data-a="full" role="switch" aria-checked="${!!s.full}" aria-label="${esc(t.full)}"></button></div>` : ""}</div>
+      <clahen86-kofi name="${esc(APP_NAMES[domain] || "")}" lang="${esc((this.lang || this._hass?.language || "en").split("-")[0])}"></clahen86-kofi>`;
     }
   });
   return name;
