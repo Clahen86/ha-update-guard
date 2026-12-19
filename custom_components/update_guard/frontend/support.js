@@ -169,7 +169,7 @@ export function defineSupport(domain) {
       <div class="card"><h2>🛟 ${t.title}</h2>${form}</div>
       <div class="card"><div class="row"><div><b>${t.share}</b><small>${s.has_setup ? t.shareH2 : t.shareH}</small></div><button class="sw ${share ? "on" : ""}" data-a="share" role="switch" aria-checked="${share}" aria-label="${esc(t.share)}"></button></div>
         ${s.has_setup && share ? `<div class="row" style="margin-top:14px"><div><b>${t.full}</b><small>${t.fullH}</small></div><button class="sw ${s.full ? "on" : ""}" data-a="full" role="switch" aria-checked="${!!s.full}" aria-label="${esc(t.full)}"></button></div>` : ""}</div>
-      <clahen86-kofi name="${esc(APP_NAMES[domain] || "")}" lang="${esc((this.lang || this._hass?.language || "en").split("-")[0])}"></clahen86-kofi>`;
+      ${this.noKofi ? "" : `<clahen86-kofi name="${esc(APP_NAMES[domain] || "")}" lang="${esc((this.lang || this._hass?.language || "en").split("-")[0])}"></clahen86-kofi>`}`;
     }
   });
   return name;

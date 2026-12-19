@@ -6,6 +6,13 @@ Like it? A coffee helps me keep making it – thank you! ☕
 
 Newest first. Each version lists what changed since the one before.
 
+## 0.12.0 – 2026-12-19
+- Other people's experience: "214 installed it · 3 had problems" on each update, anonymous (the same "send anonymously" switch). Many with problems make an update "Check first"
+- Put it right with one tap: an action the notes say was renamed is changed in your automations and scripts (a copy of the file is kept)
+- Go back for Home Assistant too: if something stops working after a Home Assistant update, the repair can install the version before it
+- Dashboard card: `custom:update-guard-card` with safe, check first and wait, and "install the safe ones tonight"
+- The small "Support" line is now at the bottom of the front page instead of under Help
+
 ## 0.11.5 – 2026-12-18
 - A Home Assistant update you skipped is no longer fetched from GitHub and checked anyway (#2)
 

@@ -36,6 +36,7 @@ _BUSY_DOMAINS = ("switch", "binary_sensor", "sensor", "input_boolean", "media_pl
 def async_setup(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_settings)
     websocket_api.async_register_command(hass, ws_save_settings)
+    websocket_api.async_register_command(hass, ws_fix)
 
 
 def notify_services(hass: HomeAssistant, current: list[str]) -> list[str]:
@@ -118,3 +119,21 @@ def ws_save_settings(hass: HomeAssistant, connection: websocket_api.ActiveConnec
             options[key] = value
     hass.config_entries.async_update_entry(entry, options=options)
     connection.send_result(msg["id"], {"saved": True})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "update_guard/fix", vol.Required("old"): str, vol.Required("new"): str,
+                                  vol.Optional("apply", default=False): bool})
+@websocket_api.async_response
+async def ws_fix(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """A rename put right in the automations and scripts: first which ones (apply false), then done (apply true)."""
+    from . import fixer
+
+    if not fixer.fixable(msg["old"], msg["new"]):
+        connection.send_error(msg["id"], "not_fixable", "Only a renamed action or entity can be put right")
+        return
+    run = fixer.async_apply if msg["apply"] else fixer.async_preview
+    places = await run(hass, msg["old"], msg["new"])
+    if msg["apply"] and places and (entry := _entry(hass)) is not None:
+        hass.async_create_task(entry.runtime_data.async_request_refresh())
+    connection.send_result(msg["id"], {"places": places})

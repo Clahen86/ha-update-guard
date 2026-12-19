@@ -25,6 +25,7 @@ from homeassistant.helpers.storage import Store
 
 from . import notes
 from .install import app_slug, can_roll_back
+from .community import key_of
 from .const import CONF_NOTIFY_LEVEL, DOMAIN, STORE_PLATFORMS, KIND_APP, KIND_CORE, KIND_HACS, KIND_OTHER, LABELS, NOTIFY_TEXT
 
 if TYPE_CHECKING:
@@ -224,6 +225,12 @@ class AfterCheck:
         labels = LABELS.get(language, LABELS["en"])
         text = NOTIFY_TEXT.get(language, NOTIFY_TEXT["en"])
         related, other = self._split(batch["updates"], broken, batch.get("since"))
+        # Each update on its own, for what other homes see (anonymous): did something of its own stop working
+        for u in batch["updates"]:
+            mine, _ = self._split([u], broken, batch.get("since"))
+            key = key_of(self.hass, u.get("entity_id"), u["kind"], self.coordinator)
+            self.hass.async_create_background_task(
+                self.coordinator.community.tell(key, u["to"], not (mine["entities"] or mine["entries"])), f"{DOMAIN} community")
         errors = _new_errors(self.hass, batch, None if related["everything"] else related["domains"])
         names = ", ".join(f"{u['name']} {u['to']}" for u in batch["updates"])
         count = len(related["entities"]) + len(related["entries"]) + len(other["entities"]) + len(other["entries"])
@@ -246,11 +253,15 @@ class AfterCheck:
         severe = bool(related["entities"] or related["entries"])
         issue_id = f"after_{int(batch['at'])}"
         # What broke belongs to the update: offer to go back to the version before it.
+        # Home Assistant itself goes back through its own update entity (it installs a given version on HA OS)
+        core_entity = next((e.entity_id for e in er.async_get(self.hass).entities.values()
+                            if e.domain == "update" and e.platform == "hassio" and e.unique_id.startswith("home_assistant_core_")), None)
         rollback = [
-            {"entity_id": u["entity_id"], "version": u["from"], "kind": u["kind"], "name": u["name"],
-             "slug": app_slug(self.hass, u["entity_id"]) if u["kind"] == KIND_APP else None}
+            {"entity_id": eid, "version": u["from"], "kind": u["kind"], "name": u["name"],
+             "slug": app_slug(self.hass, eid) if u["kind"] == KIND_APP else None}
             for u in batch["updates"]
-            if severe and u.get("entity_id") and can_roll_back(self.hass, u["entity_id"], u["kind"])
+            for eid in [u.get("entity_id") or (core_entity if u["kind"] == KIND_CORE else None)]
+            if severe and eid and can_roll_back(self.hass, eid, u["kind"])
         ]
         ir.async_create_issue(
             self.hass,

@@ -118,6 +118,8 @@ class Finding:
     affects: str = "maybe"
     # Proof from this system besides used_in: entities, attributes, YAML setup.
     evidence: list[str] = field(default_factory=list)
+    # Renamed names the notes give both sides of ([old, new]): can be put right in automations and scripts (fixer.py)
+    fix: list[list[str]] = field(default_factory=list)
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -174,6 +176,27 @@ def keywords(text: str) -> list[str]:
     return sorted(found)[:10]
 
 
+_ID = r"`([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)?)`"
+_KIND_WORD = r"(?:\s+(?:action|service|option|key|attribute|field|parameter|setting|config(?:uration)? (?:option|key)))?"
+# Only a plain rename: "removed, use X" or "replaced by X" may take other fields - never rewritten by a guess.
+_RENAMES = [
+    re.compile(_ID + _KIND_WORD + r"\s+(?:(?:has|have)\s+been\s+|was\s+|were\s+|is\s+|are\s+)?renamed\s+(?:to|as)\s+" + _ID, re.I),
+    re.compile(r"renamed\s+" + _ID + r"\s+to\s+" + _ID, re.I),
+    re.compile(_ID + r"\s*(?:→|->|=>)\s*" + _ID),
+]
+
+
+def renames(text: str) -> list[list[str]]:
+    """Both sides of a rename the notes spell out: "`a` has been renamed to `b`", "`a` → `b`".
+    Only names of the same sort (two actions, or two option keys) - never a guess."""
+    pairs = [[m[1], m[2]] for r in _RENAMES for m in r.finditer(text or "")]
+    out: list[list[str]] = []
+    for a, b in pairs:
+        if a != b and "." in a and "." in b and [a, b] not in out:
+            out.append([a, b])
+    return out[:5]
+
+
 def shorten(text: str, limit: int = MAX_TEXT) -> str:
     if len(text) <= limit:
         return text
@@ -197,6 +220,7 @@ def parse_breaking_changes(post: str) -> list[Finding]:
                 general=not domains,
                 severe=bool(_SEVERE.search(text)),
                 keywords=keywords(text),
+                fix=renames(text),
             )
         )
     return findings
@@ -242,6 +266,7 @@ def scan_changelog(text: str) -> list[Finding]:
                 severe=severe,
                 source="changelog",
                 keywords=keywords(line),
+                fix=renames(line),
             )
         )
         if len(findings) >= MAX_FINDINGS:

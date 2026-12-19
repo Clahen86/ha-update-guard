@@ -60,6 +60,10 @@ All settings are under **⚙️** in the panel and are saved right away: which p
 - **Security fixes** are marked 🔒 and listed first. **New for you:** new features that name something you have.
 - **Dead projects:** HACS projects that are archived or unchanged for two years.
 - **Auto-install** (option, off by default): safe cards and themes at night. Never integrations, apps or Home Assistant.
+- **Other people's experience:** *"214 installed it · 3 had problems"* on each update. After its own after-check, every installation tells anonymously only which update (Home Assistant, an app, a HACS integration or a firmware by its title), the version and whether something stopped working – the same "send anonymously" switch as the error reports. Numbers are shown from 3 installations up; many with problems make an update *Check first*.
+- **Put it right with one tap:** when the notes say an action was renamed (*"`mqtt.publish_json` has been renamed to `mqtt.publish`"*) and you use it, the 🔧 button changes it in your automations and scripts. Only the exact name, a copy of the file is kept next to it, and they are reloaded.
+- **Go back for Home Assistant too:** if something stops working after a Home Assistant update, the repair can install the version before it again (HA OS and Supervised).
+- **Dashboard card:** `type: custom:update-guard-card` – safe, check first and wait at a glance, the update that matters most, and one tap to install the safe ones tonight.
 - Firmware without release notes stays ⚪ but doesn't turn the overall assessment Unknown.
 
 ### After the update
@@ -222,6 +226,10 @@ Du ser vurderingen i **panelet** i sidemenuen, på sensoren og under **Indstilli
 - **Oversprungne versioner** læses med. **Vent på .1** (valgfrit). **🔒 Sikkerhedsrettelser** først. **Nyt for dig.**
 - **Døde projekter:** arkiveret eller uændret i to år.
 - **Auto-installér** sikre kort og temaer om natten (valgfrit, slået fra).
+- **Andres erfaring:** *"214 har installeret den · 3 fik problemer"* ved hver opdatering – anonymt, kun hvilken opdatering, versionen og om noget holdt op med at virke (samme "send anonymt"-knap som fejlrapporterne). Vises fra 3 installationer.
+- **Ret det med ét tryk:** er en action omdøbt, og bruger du den, retter 🔧 den i dine automationer og scripts. Der gemmes en kopi af filen.
+- **Gå tilbage for Home Assistant:** går noget i stykker efter en HA-opdatering, kan reparationen installere den forrige version igen.
+- **Kort til dashboardet:** `type: custom:update-guard-card` – sikre, tjek først og vent, den vigtigste opdatering og "installer de sikre i nat".
 
 ### Installation
 

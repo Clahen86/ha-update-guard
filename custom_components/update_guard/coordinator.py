@@ -24,6 +24,7 @@ from homeassistant.util import dt as dt_util
 
 from . import notes, usage
 from .after import AfterCheck
+from .community import Community
 from .ai import AiReview
 from .github import GITHUB_URL, GitHub
 from .install import Installer, disk_free, MIN_FREE_GB
@@ -87,6 +88,7 @@ class UpdateGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.notifier = Notifier(hass)
         self.ai = AiReview(hass)
         self.after = AfterCheck(hass, self)
+        self.community = Community(hass, self)
         self.github = GitHub(self.session)
         self.installer = Installer(hass, self)
 
@@ -148,6 +150,8 @@ class UpdateGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         if ai_entity := self.config_entry.options.get(CONF_AI):
             await self.ai.async_review(ai_entity, updates)
+        # What other homes saw after the same version (anonymous, only with "send anonymously" on)
+        await self.community.mark(updates)
 
         for update in updates:
             update["verdict"] = verdict(update, self.hass.config.language)

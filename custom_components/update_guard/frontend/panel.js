@@ -12,6 +12,8 @@ const T = {
     planned: "Planned for tonight", disk: "Free disk space", done: { installed: "Installing…", planned: "Planned for tonight", waiting: "Waiting until the chosen devices are off" },
     menu: "Menu", reports: "reports", forceAsk: "Update Guard says to wait. Install anyway?",
     settings: "Settings", back: "Back", saved: "Saved ✓",
+    fix: "Put right", fixAsk: "Change {old} to {new} in:\n{places}\n\nA copy of the file is kept.", fixDone: "Put right in {n} ✓", fixNone: "Not found in automations or scripts",
+    community: "{n} installed it · {bad} had problems", communityOk: "{n} installed it · no problems",
     s: {
       phone: "Notifications", phoneHint: "Tap the phones that should get a message when a new update shows up.",
       level: "Tell me about", levels: { safe: "Everything", check: "Needs a look", wait: "Only wait" },
@@ -32,6 +34,8 @@ const T = {
     planned: "Planlagt i nat", disk: "Ledig diskplads", done: { installed: "Installerer…", planned: "Planlagt i nat", waiting: "Venter, til de valgte enheder er slukket" },
     menu: "Menu", reports: "fejlmeldinger", forceAsk: "Update Guard siger vent. Installer alligevel?",
     settings: "Indstillinger", back: "Tilbage", saved: "Gemt ✓",
+    fix: "Ret det", fixAsk: "Ændre {old} til {new} i:\n{places}\n\nDer gemmes en kopi af filen.", fixDone: "Rettet i {n} ✓", fixNone: "Ikke fundet i automationer eller scripts",
+    community: "{n} har installeret den · {bad} fik problemer", communityOk: "{n} har installeret den · ingen problemer",
     s: {
       phone: "Besked på telefonen", phoneHint: "Tryk på de telefoner, der skal have besked, når en ny opdatering dukker op.",
       level: "Fortæl mig om", levels: { safe: "Alt", check: "Det, der skal kigges på", wait: "Kun vent" },
@@ -112,6 +116,20 @@ class UpdateGuardPanel extends HTMLElement {
     this._tt = setTimeout(() => (el.className = "toast"), 4500);
   }
 
+  async _fix(old, nu) {
+    const t = this.t;
+    try {
+      const pre = await this._hass.callWS({ type: "update_guard/fix", old, new: nu });
+      if (!pre.places.length) return this._toast(t.fixNone, true);
+      const places = pre.places.map((p) => "• " + p.name).join("\n");
+      if (!confirm(t.fixAsk.replace("{old}", old).replace("{new}", nu).replace("{places}", places))) return;
+      const done = await this._hass.callWS({ type: "update_guard/fix", old, new: nu, apply: true });
+      this._toast(t.fixDone.replace("{n}", done.places.length));
+    } catch (e) {
+      this._toast(e.message || String(e), true);
+    }
+  }
+
   _card(u, planned) {
     const t = this.t;
     const open = this._open.has(u.entity_id || "core");
@@ -121,12 +139,16 @@ class UpdateGuardPanel extends HTMLElement {
     if (u.skipped?.length > 1) chips.push(`<span class="chip">${u.skipped.length} ${t.versions}</span>`);
     if (findings.some((f) => f.source === "reports")) chips.push(`<span class="chip warn">👥 ${t.reports}</span>`);
     if (u.news?.length) chips.push(`<span class="chip new">✨ ${t.news}</span>`);
+    if (u.community) chips.push(`<span class="chip ${u.community.bad ? "warn" : ""}">👥 ${(u.community.bad ? t.community : t.communityOk).replace("{n}", u.community.n).replace("{bad}", u.community.bad)}</span>`);
     const isPlanned = planned.includes(u.entity_id);
     const why = findings.map((f) => {
       const tag = f.affects === "yes" ? `<span class="tag yes">●</span>` : `<span class="tag maybe">○</span>`;
       const where = f.used_in?.length ? `<div class="where">${this._esc(f.used_in.map((x) => x.split(":").slice(1).join(":").trim()).join(", "))}</div>` : "";
       const ai = f.ai ? `<div class="where">🤖 ${this._esc(f.ai)}</div>` : "";
-      return `<li>${tag}<div>${f.title ? `<b>${this._esc(f.title)}</b> ` : ""}${this._esc(f.text)}${where}${ai}</div></li>`;
+      // a rename the notes spell out, and you use the old name: put right with one tap
+      const fix = f.used_in?.some((x) => /^(automation|script):/.test(x)) ? (f.fix || []).map(([o, n]) =>
+        `<button class="ghost fix" data-act="fix" data-old="${this._esc(o)}" data-new="${this._esc(n)}">🔧 ${t.fix}: <code>${this._esc(o)}</code> → <code>${this._esc(n)}</code></button>`).join("") : "";
+      return `<li>${tag}<div>${f.title ? `<b>${this._esc(f.title)}</b> ` : ""}${this._esc(f.text)}${where}${ai}${fix}</div></li>`;
     }).join("");
     const news = (u.news || []).map((n) => `<li><span class="tag new">✨</span><div>${this._esc(n)}</div></li>`).join("");
     const canInstall = !!u.entity_id;
@@ -191,6 +213,7 @@ class UpdateGuardPanel extends HTMLElement {
         .verdict { margin:10px 0 0; padding:8px 10px; border-radius:10px; font-size:14px; background:color-mix(in srgb, var(--c) 12%, transparent); }
         .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
         .chip { font-size:12px; padding:2px 8px; border-radius:10px; background:var(--secondary-background-color); }
+        .fix { display:block; margin-top:6px; font-size:13px; } .fix code { font-size:12px; }
         .chip.sec { background:color-mix(in srgb, #3e63dd 20%, transparent); }
         .chip.warn { background:color-mix(in srgb, ${COLOR.check} 22%, transparent); }
         .chip.new { background:color-mix(in srgb, #8e4ec6 20%, transparent); }
@@ -260,6 +283,7 @@ class UpdateGuardPanel extends HTMLElement {
           ${a.disk_free != null ? `<span>💾 ${t.disk}: ${Number(a.disk_free).toFixed(1)} GB</span>` : ""}
           ${(a.planned || []).length ? `<span>🌙 ${t.planned}: ${(a.planned || []).length}</span>` : ""}
         </footer>
+        <clahen86-kofi name="Update Guard" lang="${this._esc((this._hass.language || "en").split("-")[0])}"></clahen86-kofi>
       </main>
       <div class="toast"></div>`;
     // the update card on top of the list, when it's time
@@ -279,6 +303,7 @@ class UpdateGuardPanel extends HTMLElement {
       else if (act === "settings") this._openSettings();
       else if (act === "help") { this._view = "support"; this._render(); }
       else if (act === "force") { if (confirm(t.forceAsk)) this._install(id, "now", true); }
+      else if (act === "fix") this._fix(el.dataset.old, el.dataset.new);
       else this._install(id, act);
     }));
   }
@@ -290,6 +315,7 @@ UpdateGuardPanel.prototype._renderSupport = function () {
     <div class="bar"><button class="menu" data-act="back" title="${t.back}">←</button><h1>🛟 ${supportText(this._hass, "help")}</h1></div>
     <main id="support-slot"></main>`;
   this._sup = this._sup || document.createElement(defineSupport("update_guard"));
+  this._sup.noKofi = true;  // on the front page instead, at the bottom
   this._sup.hass = this._hass;
   this.shadowRoot.getElementById("support-slot").appendChild(this._sup);
   // "Fits your home too" and "From the same developer" (suggest.js) under Help, kept between renders.

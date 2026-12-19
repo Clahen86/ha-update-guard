@@ -41,6 +41,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     stamp = await hass.async_add_executor_job(lambda: int(max(p.stat().st_mtime for p in folder.glob("*.js"))))
     hass.data[f"{DOMAIN}_static"] = base = f"{STATIC}/{stamp}"
     await hass.http.async_register_static_paths([StaticPathConfig(base, str(folder), cache_headers=False)])
+    # The dashboard card (custom:update-guard-card), loaded on every dashboard
+    frontend.add_extra_js_url(hass, f"{base}/card.js")
 
     async def safe_update(call: ServiceCall) -> ServiceResponse:
         entries = hass.config_entries.async_loaded_entries(DOMAIN)
